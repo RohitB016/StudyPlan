@@ -11,6 +11,7 @@ import Subjects from './pages/Subjects'
 import Timer from './pages/Timer'
 import Notes from './pages/Notes'
 import History from './pages/History'
+import Reports from './pages/Reports'
 import Login from './pages/Login'
 import Register from './pages/Register'
 
@@ -72,11 +73,7 @@ export default function App() {
           <Route path="/timer" element={<Timer />} />
           <Route path="/notes" element={<Notes />} />
           <Route path="/history" element={<History />} />
-
-          <Route
-            path="/reports"
-            element={<Placeholder title="Reports" />}
-          />
+          <Route path="/reports" element={<Reports />} />
 
           <Route
             path="/settings"

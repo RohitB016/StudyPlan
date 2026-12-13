@@ -83,6 +83,28 @@ public interface StudySessionRepository
             @Param("status") SessionStatus status
     );
 
+    @Query("""
+            SELECT new com.studypartner.dto.response.SubjectStudyStatsResponse(
+                s.subject.id,
+                s.subject.name,
+                SUM(s.durationSeconds),
+                COUNT(s)
+            )
+            FROM StudySession s
+            WHERE s.user.id = :userId
+            AND s.status = :status
+            AND s.endedAt >= :start
+            AND s.endedAt < :end
+            GROUP BY s.subject.id, s.subject.name
+            ORDER BY SUM(s.durationSeconds) DESC
+            """)
+    List<SubjectStudyStatsResponse> getSubjectStudyStatsByDateRange(
+            @Param("userId") Long userId,
+            @Param("status") SessionStatus status,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
+    );
+
     List<StudySession>
     findAllByUser_IdAndStatusAndEndedAtGreaterThanEqualAndEndedAtLessThanOrderByEndedAtAsc(
             Long userId,
