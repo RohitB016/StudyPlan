@@ -1,11 +1,14 @@
 
 import { Navigate, Route, Routes } from 'react-router-dom'
+
 import { useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/common/ProtectedRoute'
+
 import MainLayout from './layouts/MainLayout'
 
 import Dashboard from './pages/Dashboard'
 import Subjects from './pages/Subjects'
+import Timer from './pages/Timer'
 import Login from './pages/Login'
 import Register from './pages/Register'
 
@@ -31,6 +34,7 @@ function Placeholder({ title }) {
       <h1 className="text-2xl font-bold text-slate-900">
         {title}
       </h1>
+
       <p className="mt-2 text-sm text-slate-500">
         This section will be implemented in its upcoming milestone.
       </p>
@@ -65,15 +69,27 @@ export default function App() {
 
           <Route path="/subjects" element={<Subjects />} />
 
-          <Route path="/timer" element={<Placeholder title="Study Timer" />} />
+          <Route path="/timer" element={<Timer />} />
 
-          <Route path="/notes" element={<Placeholder title="My Notes" />} />
+          <Route
+            path="/notes"
+            element={<Placeholder title="My Notes" />}
+          />
 
-          <Route path="/history" element={<Placeholder title="Study History" />} />
+          <Route
+            path="/history"
+            element={<Placeholder title="Study History" />}
+          />
 
-          <Route path="/reports" element={<Placeholder title="Reports" />} />
+          <Route
+            path="/reports"
+            element={<Placeholder title="Reports" />}
+          />
 
-          <Route path="/settings" element={<Placeholder title="Settings" />} />
+          <Route
+            path="/settings"
+            element={<Placeholder title="Settings" />}
+          />
         </Route>
       </Route>
 
