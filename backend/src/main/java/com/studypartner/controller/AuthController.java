@@ -8,8 +8,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.studypartner.dto.request.LoginRequest;
 import com.studypartner.dto.request.RegisterRequest;
+import com.studypartner.dto.response.LoginResponse;
 import com.studypartner.dto.response.RegisterResponse;
+import com.studypartner.service.AuthService;
 import com.studypartner.service.UserService;
 
 import jakarta.validation.Valid;
@@ -19,9 +22,13 @@ import jakarta.validation.Valid;
 public class AuthController {
 
     private final UserService userService;
+    private final AuthService authService;
 
-    public AuthController(UserService userService) {
+    public AuthController(
+            UserService userService,
+            AuthService authService) {
         this.userService = userService;
+        this.authService = authService;
     }
 
     @PostMapping("/register")
@@ -30,8 +37,16 @@ public class AuthController {
 
         RegisterResponse response = userService.register(request);
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request) {
+
+        LoginResponse response = authService.login(request);
+
+        return ResponseEntity.ok(response);
     }
 }
+
