@@ -3,7 +3,9 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/common/ProtectedRoute'
 import MainLayout from './layouts/MainLayout'
+
 import Dashboard from './pages/Dashboard'
+import Subjects from './pages/Subjects'
 import Login from './pages/Login'
 import Register from './pages/Register'
 
@@ -13,7 +15,9 @@ function PublicOnly({ children }) {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-slate-500">Checking your session...</p>
+        <p className="text-sm text-slate-500">
+          Checking your session...
+        </p>
       </div>
     )
   }
@@ -24,7 +28,9 @@ function PublicOnly({ children }) {
 function Placeholder({ title }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-8">
-      <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+      <h1 className="text-2xl font-bold text-slate-900">
+        {title}
+      </h1>
       <p className="mt-2 text-sm text-slate-500">
         This section will be implemented in its upcoming milestone.
       </p>
@@ -56,11 +62,17 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/subjects" element={<Placeholder title="My Subjects" />} />
+
+          <Route path="/subjects" element={<Subjects />} />
+
           <Route path="/timer" element={<Placeholder title="Study Timer" />} />
+
           <Route path="/notes" element={<Placeholder title="My Notes" />} />
+
           <Route path="/history" element={<Placeholder title="Study History" />} />
+
           <Route path="/reports" element={<Placeholder title="Reports" />} />
+
           <Route path="/settings" element={<Placeholder title="Settings" />} />
         </Route>
       </Route>
