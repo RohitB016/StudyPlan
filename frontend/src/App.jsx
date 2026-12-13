@@ -12,6 +12,7 @@ import Timer from './pages/Timer'
 import Notes from './pages/Notes'
 import History from './pages/History'
 import Reports from './pages/Reports'
+import Settings from './pages/Settings'
 import Login from './pages/Login'
 import Register from './pages/Register'
 
@@ -29,20 +30,6 @@ function PublicOnly({ children }) {
   }
 
   return isAuthenticated ? <Navigate to="/" replace /> : children
-}
-
-function Placeholder({ title }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-8">
-      <h1 className="text-2xl font-bold text-slate-900">
-        {title}
-      </h1>
-
-      <p className="mt-2 text-sm text-slate-500">
-        This section will be implemented in its upcoming milestone.
-      </p>
-    </div>
-  )
 }
 
 export default function App() {
@@ -74,11 +61,7 @@ export default function App() {
           <Route path="/notes" element={<Notes />} />
           <Route path="/history" element={<History />} />
           <Route path="/reports" element={<Reports />} />
-
-          <Route
-            path="/settings"
-            element={<Placeholder title="Settings" />}
-          />
+          <Route path="/settings" element={<Settings />} />
         </Route>
       </Route>
 

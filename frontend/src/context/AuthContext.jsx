@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react'
 import authService from '../services/authService'
+import userService from '../services/userService'
 
 const AuthContext = createContext(null)
 
@@ -18,6 +19,19 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('accessToken')
     setUser(null)
   }, [])
+
+  const updateUser = useCallback(async (profileData) => {
+    const currentEmail = user?.email
+    const updatedUser = await userService.updateProfile(profileData)
+
+    if (updatedUser.email !== currentEmail) {
+      logout()
+      return updatedUser
+    }
+
+    setUser(updatedUser)
+    return updatedUser
+  }, [logout, user?.email])
 
   useEffect(() => {
     let active = true
@@ -81,6 +95,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    updateUser,
   }
 
   return (
