@@ -9,6 +9,7 @@ import MainLayout from './layouts/MainLayout'
 import Dashboard from './pages/Dashboard'
 import Subjects from './pages/Subjects'
 import Timer from './pages/Timer'
+import Notes from './pages/Notes'
 import Login from './pages/Login'
 import Register from './pages/Register'
 
@@ -71,10 +72,7 @@ export default function App() {
 
           <Route path="/timer" element={<Timer />} />
 
-          <Route
-            path="/notes"
-            element={<Placeholder title="My Notes" />}
-          />
+          <Route path="/notes" element={<Notes />} />
 
           <Route
             path="/history"

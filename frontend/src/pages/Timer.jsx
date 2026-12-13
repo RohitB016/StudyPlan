@@ -46,8 +46,8 @@ export default function Timer() {
   const [selectedSubject, setSelectedSubject] = useState('')
 
   const [session, setSession] = useState(null)
-  const [syncedAt, setSyncedAt] = useState(Date.now())
-  const [currentTime, setCurrentTime] = useState(Date.now())
+  const [syncedAt, setSyncedAt] = useState(0)
+  const [currentTime, setCurrentTime] = useState(0)
 
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState(false)
@@ -71,6 +71,7 @@ export default function Timer() {
 
       setSession(activeSession)
       setSyncedAt(Date.now())
+      setCurrentTime(Date.now())
     } catch (err) {
       if (err?.response?.status === 404) {
         setSession(null)
@@ -98,7 +99,11 @@ export default function Timer() {
   }, [loadSubjects, loadActiveSession])
 
   useEffect(() => {
-    initialize()
+    const timer = setTimeout(() => {
+      initialize()
+    }, 0)
+
+    return () => clearTimeout(timer)
   }, [initialize])
 
   useEffect(() => {
@@ -112,14 +117,18 @@ export default function Timer() {
   const elapsedSeconds = session
     ? Number(session.durationSeconds || 0) +
       (session.status === 'RUNNING'
-        ? Math.floor((currentTime - syncedAt) / 1000)
+        ? Math.max(0, Math.floor((currentTime - syncedAt) / 1000))
         : 0)
     : 0
 
   const updateSession = (updatedSession) => {
     setSession(updatedSession)
-    setSyncedAt(Date.now())
-    setCurrentTime(Date.now())
+
+    if (updatedSession) {
+      const now = Date.now()
+      setSyncedAt(now)
+      setCurrentTime(now)
+    }
   }
 
   const handleStart = async () => {
@@ -199,6 +208,7 @@ export default function Timer() {
       const response = await sessionService.stop(session.id)
 
       updateSession(null)
+
       setSuccess(
         `Session saved successfully. Study time: ${formatTime(
           response.durationSeconds
