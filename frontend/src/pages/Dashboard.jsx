@@ -1,10 +1,13 @@
 
+import { useEffect, useState } from 'react'
 import {
   BookOpen,
   Clock3,
   Target,
   TrendingUp,
   RefreshCw,
+  CheckCircle2,
+  Timer,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -16,6 +19,7 @@ import {
   Tooltip,
 } from 'recharts'
 import useDashboard from '../hooks/useDashboard'
+import preferenceService from '../services/preferenceService'
 
 function formatDuration(seconds = 0) {
   const totalMinutes = Math.floor(seconds / 60)
@@ -23,6 +27,16 @@ function formatDuration(seconds = 0) {
   const minutes = totalMinutes % 60
 
   return `${hours}h ${String(minutes).padStart(2, '0')}m`
+}
+
+function formatMinutes(minutes = 0) {
+  const hours = Math.floor(minutes / 60)
+  const remainingMinutes = minutes % 60
+
+  if (hours === 0) return `${remainingMinutes}m`
+  if (remainingMinutes === 0) return `${hours}h`
+
+  return `${hours}h ${remainingMinutes}m`
 }
 
 function formatDate(dateString) {
@@ -45,10 +59,53 @@ export default function Dashboard() {
     refreshDashboard,
   } = useDashboard()
 
+  const [dailyGoal, setDailyGoal] = useState(120)
+  const [goalLoading, setGoalLoading] = useState(true)
+  const [goalError, setGoalError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    const loadGoal = async () => {
+      try {
+        const response = await preferenceService.getPreferences()
+
+        if (active) {
+          setDailyGoal(response.dailyGoalMinutes ?? 120)
+          setGoalError('')
+        }
+      } catch {
+        if (active) {
+          setGoalError('Unable to load your daily study goal.')
+        }
+      } finally {
+        if (active) {
+          setGoalLoading(false)
+        }
+      }
+    }
+
+    loadGoal()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const todaySeconds = summary?.todayStudySeconds ?? 0
+  const goalSeconds = dailyGoal * 60
+
+  const progressPercentage = goalSeconds > 0
+    ? Math.min(100, Math.round((todaySeconds / goalSeconds) * 100))
+    : 0
+
+  const remainingSeconds = Math.max(0, goalSeconds - todaySeconds)
+  const goalAchieved = todaySeconds >= goalSeconds
+
   const stats = [
     {
       title: 'Study Time Today',
-      value: formatDuration(summary?.todayStudySeconds),
+      value: formatDuration(todaySeconds),
       icon: Clock3,
     },
     {
@@ -121,6 +178,121 @@ export default function Dashboard() {
           Refresh
         </button>
       </div>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <Target size={23} />
+            </div>
+
+            <div>
+              <h2 className="font-semibold text-slate-900">
+                Daily Study Goal
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Your progress towards today's target.
+              </p>
+            </div>
+          </div>
+
+          {goalAchieved && !goalLoading && !goalError && (
+            <span className="inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700">
+              <CheckCircle2 size={16} />
+              Goal achieved
+            </span>
+          )}
+        </div>
+
+        {goalLoading ? (
+          <p className="mt-6 text-sm text-slate-500">
+            Loading daily goal...
+          </p>
+        ) : goalError ? (
+          <p className="mt-6 text-sm text-red-600">
+            {goalError}
+          </p>
+        ) : (
+          <>
+            <div className="mt-7 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-sm text-slate-500">
+                  Study time completed
+                </p>
+                <p className="mt-1 text-3xl font-bold text-slate-900">
+                  {formatDuration(todaySeconds)}
+                </p>
+              </div>
+
+              <div className="text-right">
+                <p className="text-sm text-slate-500">
+                  Daily target
+                </p>
+                <p className="mt-1 text-xl font-semibold text-slate-800">
+                  {formatMinutes(dailyGoal)}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-sm font-medium text-slate-600">
+                  Progress
+                </span>
+                <span className="text-sm font-bold text-blue-600">
+                  {progressPercentage}%
+                </span>
+              </div>
+
+              <div
+                className="h-3 w-full overflow-hidden rounded-full bg-slate-100"
+                role="progressbar"
+                aria-label="Daily study goal progress"
+                aria-valuenow={progressPercentage}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    goalAchieved ? 'bg-green-500' : 'bg-blue-600'
+                  }`}
+                  style={{ width: `${progressPercentage}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-4">
+                <Timer size={21} className="text-blue-600" />
+                <div>
+                  <p className="text-xs text-slate-500">
+                    {goalAchieved ? 'Extra study time' : 'Time remaining'}
+                  </p>
+                  <p className="mt-1 font-semibold text-slate-900">
+                    {formatDuration(
+                      goalAchieved
+                        ? todaySeconds - goalSeconds
+                        : remainingSeconds
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-4">
+                <CheckCircle2 size={21} className="text-green-600" />
+                <div>
+                  <p className="text-xs text-slate-500">
+                    Today's target status
+                  </p>
+                  <p className="mt-1 font-semibold text-slate-900">
+                    {goalAchieved ? 'Completed' : 'In progress'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map(({ title, value, icon: Icon }) => (
