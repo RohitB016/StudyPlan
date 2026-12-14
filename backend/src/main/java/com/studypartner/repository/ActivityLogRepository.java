@@ -15,6 +15,13 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> 
     @EntityGraph(attributePaths = {"subject"})
     List<ActivityLog> findByUser_EmailOrderByStartedAtDesc(String email);
 
+    @EntityGraph(attributePaths = {"subject"})
+    List<ActivityLog> findByUser_EmailAndStartedAtLessThanAndEndedAtGreaterThanOrderByStartedAtAsc(
+            String email,
+            OffsetDateTime end,
+            OffsetDateTime start
+    );
+
     List<ActivityLog> findByUser_EmailAndStartedAtBetweenOrderByStartedAtDesc(
             String email,
             OffsetDateTime start,
