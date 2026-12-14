@@ -12,6 +12,7 @@ import Timer from './pages/Timer'
 import Notes from './pages/Notes'
 import History from './pages/History'
 import Reports from './pages/Reports'
+import Analytics from './pages/Analytics'
 import Settings from './pages/Settings'
 import Devices from './pages/Devices'
 import Login from './pages/Login'
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="/notes" element={<Notes />} />
           <Route path="/history" element={<History />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/analytics" element={<Analytics />} />
           <Route path="/devices" element={<Devices />} />
           <Route path="/settings" element={<Settings />} />
         </Route>

@@ -9,6 +9,7 @@ import {
   Settings,
   GraduationCap,
   Monitor,
+  Activity,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
@@ -19,6 +20,7 @@ const navigation = [
   { name: 'My Notes', path: '/notes', icon: NotebookPen },
   { name: 'Study History', path: '/history', icon: History },
   { name: 'Reports', path: '/reports', icon: BarChart3 },
+  { name: 'Analytics', path: '/analytics', icon: Activity },
   { name: 'Devices', path: '/devices', icon: Monitor },
 ]
 
