@@ -20,4 +20,10 @@ public interface ActivityLogService {
     );
 
     List<ActivityLog> getActivities(String email);
+
+    ActivityLog assignSubject(
+            String email,
+            Long activityId,
+            Long subjectId
+    );
 }

@@ -4,6 +4,7 @@ package com.studypartner.service.impl;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,23 +12,31 @@ import org.springframework.transaction.annotation.Transactional;
 import com.studypartner.dto.request.ActivityLogRequest;
 import com.studypartner.entity.ActivityDevice;
 import com.studypartner.entity.ActivityLog;
+import com.studypartner.entity.Subject;
 import com.studypartner.entity.User;
 import com.studypartner.repository.ActivityLogRepository;
+import com.studypartner.repository.SubjectRepository;
 import com.studypartner.repository.UserRepository;
 import com.studypartner.service.ActivityLogService;
 
 @Service
 public class ActivityLogServiceImpl implements ActivityLogService {
 
+    private static final Set<String> ALLOWED_CATEGORIES =
+            Set.of("Study", "Distraction", "Neutral");
+
     private final ActivityLogRepository activityLogRepository;
     private final UserRepository userRepository;
+    private final SubjectRepository subjectRepository;
 
     public ActivityLogServiceImpl(
             ActivityLogRepository activityLogRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            SubjectRepository subjectRepository) {
 
         this.activityLogRepository = activityLogRepository;
         this.userRepository = userRepository;
+        this.subjectRepository = subjectRepository;
     }
 
     @Override
@@ -92,6 +101,37 @@ public class ActivityLogServiceImpl implements ActivityLogService {
                 .findByUser_EmailOrderByStartedAtDesc(email);
     }
 
+    @Override
+    @Transactional
+    public ActivityLog assignSubject(
+            String email,
+            Long activityId,
+            Long subjectId) {
+
+        ActivityLog activityLog = activityLogRepository
+                .findByIdAndUser_Email(activityId, email)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Activity record not found"));
+
+        if (subjectId == null) {
+            activityLog.setSubject(null);
+            return activityLogRepository.save(activityLog);
+        }
+
+        Long userId = activityLog.getUser().getId();
+
+        Subject subject = subjectRepository
+                .findByIdAndUser_Id(subjectId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Subject not found for this user"));
+
+        activityLog.setSubject(subject);
+
+        return activityLogRepository.save(activityLog);
+    }
+
     private void validateActivity(ActivityLogRequest request) {
 
         OffsetDateTime startedAt = request.getStartedAt();
@@ -122,6 +162,25 @@ public class ActivityLogServiceImpl implements ActivityLogService {
             throw new IllegalArgumentException(
                     "Activity duration exceeds the recorded time interval");
         }
+
+        String category = normalizeCategory(request.getCategory());
+        request.setCategory(category);
+    }
+
+    private String normalizeCategory(String category) {
+
+        if (category == null || category.isBlank()) {
+            return "Neutral";
+        }
+
+        String normalized = category.trim();
+
+        if (!ALLOWED_CATEGORIES.contains(normalized)) {
+            throw new IllegalArgumentException(
+                    "Invalid activity category: " + normalized);
+        }
+
+        return normalized;
     }
 
     private ActivityLog createActivity(
@@ -137,6 +196,7 @@ public class ActivityLogServiceImpl implements ActivityLogService {
         activityLog.setStartedAt(request.getStartedAt());
         activityLog.setEndedAt(request.getEndedAt());
         activityLog.setDurationSeconds(request.getDurationSeconds());
+        activityLog.setCategory(request.getCategory());
 
         return activityLog;
     }

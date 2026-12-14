@@ -38,6 +38,10 @@ public class ActivityLog {
     @JoinColumn(name = "device_id")
     private ActivityDevice device;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subject_id")
+    private Subject subject;
+
     @Column(name = "source_record_id")
     private Long sourceRecordId;
 
@@ -58,6 +62,9 @@ public class ActivityLog {
 
     @Column(nullable = false)
     private Long durationSeconds;
+
+    @Column(nullable = false, length = 20)
+    private String category = "Neutral";
 
     public ActivityLog() {
     }
@@ -80,6 +87,14 @@ public class ActivityLog {
 
     public void setDevice(ActivityDevice device) {
         this.device = device;
+    }
+
+    public Subject getSubject() {
+        return subject;
+    }
+
+    public void setSubject(Subject subject) {
+        this.subject = subject;
     }
 
     public Long getSourceRecordId() {
@@ -137,5 +152,12 @@ public class ActivityLog {
     public void setDurationSeconds(Long durationSeconds) {
         this.durationSeconds = durationSeconds;
     }
-}
 
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+}

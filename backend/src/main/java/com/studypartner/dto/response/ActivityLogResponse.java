@@ -14,6 +14,9 @@ public class ActivityLogResponse {
     private OffsetDateTime startedAt;
     private OffsetDateTime endedAt;
     private Long durationSeconds;
+    private String category;
+    private Long subjectId;
+    private String subjectName;
 
     public ActivityLogResponse(ActivityLog activity) {
         this.id = activity.getId();
@@ -23,6 +26,12 @@ public class ActivityLogResponse {
         this.startedAt = activity.getStartedAt();
         this.endedAt = activity.getEndedAt();
         this.durationSeconds = activity.getDurationSeconds();
+        this.category = activity.getCategory();
+
+        if (activity.getSubject() != null) {
+            this.subjectId = activity.getSubject().getId();
+            this.subjectName = activity.getSubject().getName();
+        }
     }
 
     public Long getId() {
@@ -51,5 +60,17 @@ public class ActivityLogResponse {
 
     public Long getDurationSeconds() {
         return durationSeconds;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public Long getSubjectId() {
+        return subjectId;
+    }
+
+    public String getSubjectName() {
+        return subjectName;
     }
 }
