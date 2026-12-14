@@ -13,6 +13,7 @@ import Notes from './pages/Notes'
 import History from './pages/History'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
+import Devices from './pages/Devices'
 import Login from './pages/Login'
 import Register from './pages/Register'
 
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/notes" element={<Notes />} />
           <Route path="/history" element={<History />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/devices" element={<Devices />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
       </Route>

@@ -8,6 +8,7 @@ import {
   BarChart3,
   Settings,
   GraduationCap,
+  Monitor,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
@@ -18,6 +19,7 @@ const navigation = [
   { name: 'My Notes', path: '/notes', icon: NotebookPen },
   { name: 'Study History', path: '/history', icon: History },
   { name: 'Reports', path: '/reports', icon: BarChart3 },
+  { name: 'Devices', path: '/devices', icon: Monitor },
 ]
 
 export default function Sidebar() {
@@ -33,7 +35,7 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-1 px-4 py-6">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-4 py-6">
         <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
           Workspace
         </p>
@@ -60,7 +62,13 @@ export default function Sidebar() {
       <div className="border-t border-slate-100 p-4">
         <NavLink
           to="/settings"
-          className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-600 hover:bg-slate-50"
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-lg px-3 py-3 text-sm ${
+              isActive
+                ? 'bg-blue-50 text-blue-700'
+                : 'text-slate-600 hover:bg-slate-50'
+            }`
+          }
         >
           <Settings size={19} />
           Settings

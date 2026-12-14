@@ -7,10 +7,12 @@ from datetime import datetime, timedelta
 from monitor.database import initialize_database, save_activity
 from monitor.window_tracker import get_active_window
 from monitor.settings import is_excluded_app
+from monitor.api_client import sync_pending_activities
 
 
 POLL_INTERVAL = 2
 IDLE_THRESHOLD_SECONDS = 60
+SYNC_INTERVAL_SECONDS = 30
 
 
 class LastInputInfo(ctypes.Structure):
@@ -74,20 +76,40 @@ def same_activity(first, second):
     )
 
 
+def synchronize_with_server():
+    try:
+        result = sync_pending_activities()
+
+        if result["total"] > 0:
+            print(
+                f"\nSync: {result['synced']} uploaded, "
+                f"{result['failed']} failed"
+            )
+
+    except Exception as error:
+        print(f"\nSync unavailable: {error}")
+        print("Activity will remain saved locally.")
+
+
 def run_tracker():
     initialize_database()
 
     active_activity = None
     paused = False
     idle_status = False
+    last_sync_attempt = 0
 
     print("StudyPartner Activity Tracker")
     print("------------------------------")
     print("Status: RUNNING")
     print(f"Idle threshold: {IDLE_THRESHOLD_SECONDS} seconds")
+    print(f"Automatic sync interval: {SYNC_INTERVAL_SECONDS} seconds")
     print("Excluded applications enabled")
     print("Controls: P = Pause | R = Resume | CTRL+C = Stop")
     print("Storage: Local SQLite database\n")
+
+    synchronize_with_server()
+    last_sync_attempt = time.monotonic()
 
     try:
         while True:
@@ -111,6 +133,15 @@ def run_tracker():
                     paused = False
                     idle_status = False
                     print("\nStatus: RUNNING")
+
+            current_monotonic_time = time.monotonic()
+
+            if (
+                current_monotonic_time - last_sync_attempt
+                >= SYNC_INTERVAL_SECONDS
+            ):
+                synchronize_with_server()
+                last_sync_attempt = time.monotonic()
 
             if paused:
                 time.sleep(POLL_INTERVAL)
@@ -196,6 +227,8 @@ def run_tracker():
                 active_activity,
                 current_timestamp()
             )
+
+        synchronize_with_server()
 
         print("StudyPartner Activity Tracker stopped.")
 

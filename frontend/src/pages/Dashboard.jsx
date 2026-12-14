@@ -20,7 +20,7 @@ import {
 } from 'recharts'
 import useDashboard from '../hooks/useDashboard'
 import preferenceService from '../services/preferenceService'
-
+import ComputerActivity from '../components/dashboard/ComputerActivity'
 function formatDuration(seconds = 0) {
   const totalMinutes = Math.floor(seconds / 60)
   const hours = Math.floor(totalMinutes / 60)
@@ -404,8 +404,10 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-        </section>
+               </section>
       </div>
+
+      <ComputerActivity />
     </div>
   )
 }

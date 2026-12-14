@@ -28,9 +28,23 @@ def initialize_database():
                 started_at TEXT NOT NULL,
                 ended_at TEXT NOT NULL,
                 duration_seconds INTEGER NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                synced_at TEXT
             )
         """)
+
+        columns = {
+            row["name"]
+            for row in connection.execute(
+                "PRAGMA table_info(activity_logs)"
+            ).fetchall()
+        }
+
+        if "synced_at" not in columns:
+            connection.execute("""
+                ALTER TABLE activity_logs
+                ADD COLUMN synced_at TEXT
+            """)
 
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_activity_started_at
@@ -40,6 +54,11 @@ def initialize_database():
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_activity_app_name
             ON activity_logs(app_name)
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_activity_synced_at
+            ON activity_logs(synced_at)
         """)
 
         connection.commit()
@@ -93,6 +112,38 @@ def get_recent_activities(limit=20):
         )
 
         return [dict(row) for row in cursor.fetchall()]
+
+
+def get_unsynced_activities(limit=100):
+    with get_connection() as connection:
+        cursor = connection.execute(
+            """
+            SELECT *
+            FROM activity_logs
+            WHERE synced_at IS NULL
+            ORDER BY id ASC
+            LIMIT ?
+            """,
+            (limit,),
+        )
+
+        return [dict(row) for row in cursor.fetchall()]
+
+
+def mark_activity_synced(activity_id):
+    with get_connection() as connection:
+        cursor = connection.execute(
+            """
+            UPDATE activity_logs
+            SET synced_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+              AND synced_at IS NULL
+            """,
+            (activity_id,),
+        )
+
+        connection.commit()
+        return cursor.rowcount > 0
 
 
 if __name__ == "__main__":
