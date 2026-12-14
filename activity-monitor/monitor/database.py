@@ -29,7 +29,8 @@ def initialize_database():
                 ended_at TEXT NOT NULL,
                 duration_seconds INTEGER NOT NULL,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                synced_at TEXT
+                synced_at TEXT,
+                category TEXT NOT NULL DEFAULT 'Neutral'
             )
         """)
 
@@ -44,6 +45,12 @@ def initialize_database():
             connection.execute("""
                 ALTER TABLE activity_logs
                 ADD COLUMN synced_at TEXT
+            """)
+
+        if "category" not in columns:
+            connection.execute("""
+                ALTER TABLE activity_logs
+                ADD COLUMN category TEXT NOT NULL DEFAULT 'Neutral'
             """)
 
         connection.execute("""
@@ -61,6 +68,11 @@ def initialize_database():
             ON activity_logs(synced_at)
         """)
 
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_activity_category
+            ON activity_logs(category)
+        """)
+
         connection.commit()
 
 
@@ -71,6 +83,7 @@ def save_activity(
     started_at,
     ended_at,
     duration_seconds,
+    category="Neutral",
 ):
     with get_connection() as connection:
         cursor = connection.execute(
@@ -81,9 +94,10 @@ def save_activity(
                 process_id,
                 started_at,
                 ended_at,
-                duration_seconds
+                duration_seconds,
+                category
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 app_name,
@@ -92,6 +106,7 @@ def save_activity(
                 started_at,
                 ended_at,
                 duration_seconds,
+                category,
             ),
         )
 

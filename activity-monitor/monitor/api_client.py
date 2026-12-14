@@ -114,6 +114,7 @@ def upload_activity(activity, token):
         "startedAt": activity["started_at"],
         "endedAt": activity["ended_at"],
         "durationSeconds": activity["duration_seconds"],
+        "category": activity.get("category", "Neutral"),
     }
 
     return send_request(

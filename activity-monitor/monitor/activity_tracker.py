@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 from monitor.database import initialize_database, save_activity
 from monitor.window_tracker import get_active_window
-from monitor.settings import is_excluded_app
+from monitor.settings import is_excluded_app, classify_application
 from monitor.api_client import sync_pending_activities
 
 
@@ -53,6 +53,8 @@ def save_activity_record(activity, ended_at):
     if duration <= 0:
         return
 
+    category = classify_application(activity["app_name"])
+
     save_activity(
         app_name=activity["app_name"],
         window_title=activity["window_title"],
@@ -60,11 +62,12 @@ def save_activity_record(activity, ended_at):
         started_at=started_at.isoformat(timespec="seconds"),
         ended_at=ended_at.isoformat(timespec="seconds"),
         duration_seconds=duration,
+        category=category,
     )
 
     print(
         f"\nSaved: {activity['app_name']} | "
-        f"{duration} seconds"
+        f"{category} | {duration} seconds"
     )
 
 
@@ -104,6 +107,7 @@ def run_tracker():
     print("Status: RUNNING")
     print(f"Idle threshold: {IDLE_THRESHOLD_SECONDS} seconds")
     print(f"Automatic sync interval: {SYNC_INTERVAL_SECONDS} seconds")
+    print("Application classification enabled")
     print("Excluded applications enabled")
     print("Controls: P = Pause | R = Resume | CTRL+C = Stop")
     print("Storage: Local SQLite database\n")
@@ -203,8 +207,13 @@ def run_tracker():
             if active_activity is None:
                 active_activity = new_activity
 
+                category = classify_application(
+                    new_activity["app_name"]
+                )
+
                 print(
                     f"\nTracking: {new_activity['app_name']} | "
+                    f"{category} | "
                     f"{new_activity['window_title']}"
                 )
 
@@ -212,8 +221,13 @@ def run_tracker():
                 save_activity_record(active_activity, now)
                 active_activity = new_activity
 
+                category = classify_application(
+                    new_activity["app_name"]
+                )
+
                 print(
                     f"\nTracking: {new_activity['app_name']} | "
+                    f"{category} | "
                     f"{new_activity['window_title']}"
                 )
 

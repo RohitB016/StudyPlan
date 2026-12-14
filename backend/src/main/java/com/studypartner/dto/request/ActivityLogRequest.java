@@ -35,6 +35,9 @@ public class ActivityLogRequest {
     @Positive
     private Long sourceRecordId;
 
+    @Size(max = 20)
+    private String category = "Neutral";
+
     public ActivityLogRequest() {
     }
 
@@ -92,6 +95,14 @@ public class ActivityLogRequest {
 
     public void setSourceRecordId(Long sourceRecordId) {
         this.sourceRecordId = sourceRecordId;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 }
 
