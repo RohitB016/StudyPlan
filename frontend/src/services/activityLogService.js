@@ -14,6 +14,20 @@ const activityLogService = {
     )
     return response.data
   },
+
+  acceptSuggestion: async (activityId) => {
+    const response = await api.post(
+      `/activity-logs/${activityId}/suggestion/accept`
+    )
+    return response.data
+  },
+
+  rejectSuggestion: async (activityId) => {
+    const response = await api.post(
+      `/activity-logs/${activityId}/suggestion/reject`
+    )
+    return response.data
+  },
 }
 
 export default activityLogService
