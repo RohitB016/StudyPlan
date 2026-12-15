@@ -1,4 +1,3 @@
-
 package com.studypartner.service.impl;
 
 import java.time.Duration;
@@ -89,6 +88,23 @@ public class ActivityLogServiceImpl implements ActivityLogService {
                     activityLog.setDevice(device);
                     activityLog.setSourceRecordId(sourceRecordId);
 
+                    if (request.getSuggestedSubjectId() != null) {
+                        Subject suggestedSubject = subjectRepository
+                                .findByIdAndUser_Id(
+                                        request.getSuggestedSubjectId(),
+                                        device.getUser().getId()
+                                )
+                                .orElseThrow(() ->
+                                        new IllegalArgumentException(
+                                                "Suggested subject not found for this user"));
+
+                        activityLog.setSuggestedSubject(suggestedSubject);
+                        activityLog.setSuggestionScore(
+                                request.getSuggestionScore()
+                        );
+                        activityLog.setSuggestionStatus("PENDING");
+                    }
+
                     return activityLogRepository.save(activityLog);
                 });
     }
@@ -108,11 +124,7 @@ public class ActivityLogServiceImpl implements ActivityLogService {
             Long activityId,
             Long subjectId) {
 
-        ActivityLog activityLog = activityLogRepository
-                .findByIdAndUser_Email(activityId, email)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Activity record not found"));
+        ActivityLog activityLog = getOwnedActivity(email, activityId);
 
         if (subjectId == null) {
             activityLog.setSubject(null);
@@ -129,7 +141,62 @@ public class ActivityLogServiceImpl implements ActivityLogService {
 
         activityLog.setSubject(subject);
 
+        if (activityLog.getSuggestedSubject() != null
+                && "PENDING".equals(activityLog.getSuggestionStatus())) {
+            activityLog.setSuggestionStatus("REJECTED");
+        }
+
         return activityLogRepository.save(activityLog);
+    }
+
+    @Override
+    @Transactional
+    public ActivityLog acceptSuggestion(
+            String email,
+            Long activityId) {
+
+        ActivityLog activityLog = getOwnedActivity(email, activityId);
+
+        if (activityLog.getSuggestedSubject() == null
+                || !"PENDING".equals(activityLog.getSuggestionStatus())) {
+            throw new IllegalArgumentException(
+                    "No pending subject suggestion exists for this activity");
+        }
+
+        activityLog.setSubject(activityLog.getSuggestedSubject());
+        activityLog.setSuggestionStatus("ACCEPTED");
+
+        return activityLogRepository.save(activityLog);
+    }
+
+    @Override
+    @Transactional
+    public ActivityLog rejectSuggestion(
+            String email,
+            Long activityId) {
+
+        ActivityLog activityLog = getOwnedActivity(email, activityId);
+
+        if (activityLog.getSuggestedSubject() == null
+                || !"PENDING".equals(activityLog.getSuggestionStatus())) {
+            throw new IllegalArgumentException(
+                    "No pending subject suggestion exists for this activity");
+        }
+
+        activityLog.setSuggestionStatus("REJECTED");
+
+        return activityLogRepository.save(activityLog);
+    }
+
+    private ActivityLog getOwnedActivity(
+            String email,
+            Long activityId) {
+
+        return activityLogRepository
+                .findByIdAndUser_Email(activityId, email)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Activity record not found"));
     }
 
     private void validateActivity(ActivityLogRequest request) {
@@ -201,4 +268,3 @@ public class ActivityLogServiceImpl implements ActivityLogService {
         return activityLog;
     }
 }
-

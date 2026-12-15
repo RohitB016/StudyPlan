@@ -30,7 +30,10 @@ def initialize_database():
                 duration_seconds INTEGER NOT NULL,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 synced_at TEXT,
-                category TEXT NOT NULL DEFAULT 'Neutral'
+                category TEXT NOT NULL DEFAULT 'Neutral',
+                suggested_subject_id INTEGER,
+                suggested_subject_name TEXT,
+                suggestion_score INTEGER
             )
         """)
 
@@ -41,17 +44,41 @@ def initialize_database():
             ).fetchall()
         }
 
-        if "synced_at" not in columns:
-            connection.execute("""
+        migrations = {
+            "synced_at": """
                 ALTER TABLE activity_logs
                 ADD COLUMN synced_at TEXT
-            """)
-
-        if "category" not in columns:
-            connection.execute("""
+            """,
+            "category": """
                 ALTER TABLE activity_logs
                 ADD COLUMN category TEXT NOT NULL DEFAULT 'Neutral'
-            """)
+            """,
+            "suggested_subject_id": """
+                ALTER TABLE activity_logs
+                ADD COLUMN suggested_subject_id INTEGER
+            """,
+            "suggested_subject_name": """
+                ALTER TABLE activity_logs
+                ADD COLUMN suggested_subject_name TEXT
+            """,
+            "suggestion_score": """
+                ALTER TABLE activity_logs
+                ADD COLUMN suggestion_score INTEGER
+            """,
+        }
+
+        for column_name, migration in migrations.items():
+            if column_name not in columns:
+                connection.execute(migration)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS subject_cache (
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                description TEXT,
+                cached_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
 
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_activity_started_at
@@ -73,7 +100,50 @@ def initialize_database():
             ON activity_logs(category)
         """)
 
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_activity_suggested_subject
+            ON activity_logs(suggested_subject_id)
+        """)
+
         connection.commit()
+
+
+def save_subjects(subjects):
+    with get_connection() as connection:
+        connection.execute("DELETE FROM subject_cache")
+
+        connection.executemany(
+            """
+            INSERT INTO subject_cache (
+                id,
+                name,
+                description,
+                cached_at
+            )
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+            """,
+            [
+                (
+                    subject["id"],
+                    subject["name"],
+                    subject.get("description"),
+                )
+                for subject in subjects
+            ],
+        )
+
+        connection.commit()
+
+
+def get_cached_subjects():
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            SELECT id, name, description
+            FROM subject_cache
+            ORDER BY name COLLATE NOCASE
+        """)
+
+        return [dict(row) for row in cursor.fetchall()]
 
 
 def save_activity(
@@ -84,6 +154,9 @@ def save_activity(
     ended_at,
     duration_seconds,
     category="Neutral",
+    suggested_subject_id=None,
+    suggested_subject_name=None,
+    suggestion_score=None,
 ):
     with get_connection() as connection:
         cursor = connection.execute(
@@ -95,9 +168,12 @@ def save_activity(
                 started_at,
                 ended_at,
                 duration_seconds,
-                category
+                category,
+                suggested_subject_id,
+                suggested_subject_name,
+                suggestion_score
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 app_name,
@@ -107,6 +183,9 @@ def save_activity(
                 ended_at,
                 duration_seconds,
                 category,
+                suggested_subject_id,
+                suggested_subject_name,
+                suggestion_score,
             ),
         )
 
@@ -164,3 +243,4 @@ def mark_activity_synced(activity_id):
 if __name__ == "__main__":
     initialize_database()
     print(f"Database initialized: {DATABASE_PATH}")
+

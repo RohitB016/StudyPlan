@@ -1,4 +1,3 @@
-
 package com.studypartner.repository;
 
 import java.time.OffsetDateTime;
@@ -10,12 +9,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.studypartner.entity.ActivityLog;
 
-public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> {
+public interface ActivityLogRepository
+        extends JpaRepository<ActivityLog, Long> {
 
-    @EntityGraph(attributePaths = {"subject"})
+    @EntityGraph(attributePaths = {"subject", "suggestedSubject"})
     List<ActivityLog> findByUser_EmailOrderByStartedAtDesc(String email);
 
-    @EntityGraph(attributePaths = {"subject"})
+    @EntityGraph(attributePaths = {"subject", "suggestedSubject"})
     List<ActivityLog> findByUser_EmailAndStartedAtLessThanAndEndedAtGreaterThanOrderByStartedAtAsc(
             String email,
             OffsetDateTime end,
@@ -33,7 +33,7 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> 
             Long sourceRecordId
     );
 
-    @EntityGraph(attributePaths = {"subject"})
+    @EntityGraph(attributePaths = {"subject", "suggestedSubject"})
     Optional<ActivityLog> findByIdAndUser_Email(
             Long id,
             String email

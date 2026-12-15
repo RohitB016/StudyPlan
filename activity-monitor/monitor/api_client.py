@@ -7,7 +7,10 @@ from monitor.database import (
     initialize_database,
     get_unsynced_activities,
     mark_activity_synced,
+    save_subjects,
+    get_cached_subjects,
 )
+
 from monitor.device_config import (
     load_device_token,
     save_device_token,
@@ -15,8 +18,11 @@ from monitor.device_config import (
 
 
 API_BASE_URL = "http://127.0.0.1:8080"
+
 PAIR_ENDPOINT = "/api/activity-devices/pair"
 UPLOAD_ENDPOINT = "/api/activity-logs/device"
+SUBJECTS_ENDPOINT = "/api/activity-devices/subjects"
+
 REQUEST_TIMEOUT = 15
 BATCH_SIZE = 100
 
@@ -26,8 +32,6 @@ class ApiClientError(Exception):
 
 
 def send_request(endpoint, payload, token=None):
-    url = API_BASE_URL + endpoint
-
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
@@ -36,11 +40,9 @@ def send_request(endpoint, payload, token=None):
     if token:
         headers["Authorization"] = f"Device {token}"
 
-    body = json.dumps(payload).encode("utf-8")
-
     request = urllib.request.Request(
-        url,
-        data=body,
+        API_BASE_URL + endpoint,
+        data=json.dumps(payload).encode("utf-8"),
         headers=headers,
         method="POST",
     )
@@ -50,22 +52,13 @@ def send_request(endpoint, payload, token=None):
             request,
             timeout=REQUEST_TIMEOUT,
         ) as response:
-
-            response_body = response.read().decode("utf-8")
-
-            if response_body:
-                return json.loads(response_body)
-
-            return {}
+            body = response.read().decode("utf-8")
+            return json.loads(body) if body else {}
 
     except urllib.error.HTTPError as error:
-        error_body = error.read().decode(
-            "utf-8",
-            errors="replace",
-        )
-
+        body = error.read().decode("utf-8", errors="replace")
         raise ApiClientError(
-            f"Server returned HTTP {error.code}: {error_body}"
+            f"Server returned HTTP {error.code}: {body}"
         ) from error
 
     except urllib.error.URLError as error:
@@ -80,8 +73,81 @@ def send_request(endpoint, payload, token=None):
 
     except json.JSONDecodeError as error:
         raise ApiClientError(
-            "Server returned an invalid JSON response"
+            "Server returned invalid JSON"
         ) from error
+
+
+def fetch_subjects():
+    token = load_device_token()
+
+    if not token:
+        raise ApiClientError(
+            "This computer is not paired with StudyPartner"
+        )
+
+    request = urllib.request.Request(
+        API_BASE_URL + SUBJECTS_ENDPOINT,
+        headers={
+            "Accept": "application/json",
+            "Authorization": f"Device {token}",
+        },
+        method="GET",
+    )
+
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=REQUEST_TIMEOUT,
+        ) as response:
+            subjects = json.loads(
+                response.read().decode("utf-8")
+            )
+
+            if not isinstance(subjects, list):
+                raise ApiClientError(
+                    "Invalid subjects response from server"
+                )
+
+            return subjects
+
+    except urllib.error.HTTPError as error:
+        raise ApiClientError(
+            f"Subject fetch failed with HTTP {error.code}"
+        ) from error
+
+    except urllib.error.URLError as error:
+        raise ApiClientError(
+            f"Unable to fetch subjects: {error.reason}"
+        ) from error
+
+    except TimeoutError as error:
+        raise ApiClientError(
+            "Subject request timed out"
+        ) from error
+
+    except json.JSONDecodeError as error:
+        raise ApiClientError(
+            "Server returned invalid subjects JSON"
+        ) from error
+
+
+def refresh_subject_cache():
+    subjects = fetch_subjects()
+    save_subjects(subjects)
+    return subjects
+
+
+def get_subjects_with_cache():
+    try:
+        return refresh_subject_cache()
+    except ApiClientError:
+        cached_subjects = get_cached_subjects()
+
+        if cached_subjects:
+            print("Using locally cached subjects.")
+            return cached_subjects
+
+        raise
 
 
 def pair_device(pairing_code):
@@ -101,7 +167,6 @@ def pair_device(pairing_code):
         )
 
     save_device_token(token)
-
     return True
 
 
@@ -116,6 +181,16 @@ def upload_activity(activity, token):
         "durationSeconds": activity["duration_seconds"],
         "category": activity.get("category", "Neutral"),
     }
+
+    suggested_subject_id = activity.get("suggested_subject_id")
+
+    if suggested_subject_id is not None:
+        payload["suggestedSubjectId"] = int(suggested_subject_id)
+
+        suggestion_score = activity.get("suggestion_score")
+
+        if suggestion_score is not None:
+            payload["suggestionScore"] = int(suggestion_score)
 
     return send_request(
         UPLOAD_ENDPOINT,
@@ -133,15 +208,10 @@ def sync_pending_activities():
         )
 
     initialize_database()
-
     activities = get_unsynced_activities(BATCH_SIZE)
 
     if not activities:
-        return {
-            "total": 0,
-            "synced": 0,
-            "failed": 0,
-        }
+        return {"total": 0, "synced": 0, "failed": 0}
 
     synced = 0
     failed = 0
@@ -180,9 +250,7 @@ def main():
 
     initialize_database()
 
-    token = load_device_token()
-
-    if not token:
+    if not load_device_token():
         print("This computer is not paired yet.")
         print("Generate a pairing code from StudyPartner > Devices.\n")
 
@@ -191,18 +259,15 @@ def main():
         try:
             pair_device(pairing_code)
             print("\nDevice paired successfully.")
+
         except (ApiClientError, ValueError) as error:
             print(f"\nPairing failed: {error}")
             return
-
     else:
         print("Existing device connection found.")
 
-    print("\nStarting synchronization...")
-
     try:
         result = sync_pending_activities()
-
         print(f"\nRecords processed: {result['total']}")
         print(f"Records synced: {result['synced']}")
         print(f"Records failed: {result['failed']}")

@@ -1,4 +1,3 @@
-
 package com.studypartner.entity;
 
 import java.time.OffsetDateTime;
@@ -41,6 +40,16 @@ public class ActivityLog {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "subject_id")
     private Subject subject;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "suggested_subject_id")
+    private Subject suggestedSubject;
+
+    @Column(name = "suggestion_score")
+    private Integer suggestionScore;
+
+    @Column(name = "suggestion_status", nullable = false, length = 20)
+    private String suggestionStatus = "PENDING";
 
     @Column(name = "source_record_id")
     private Long sourceRecordId;
@@ -95,6 +104,30 @@ public class ActivityLog {
 
     public void setSubject(Subject subject) {
         this.subject = subject;
+    }
+
+    public Subject getSuggestedSubject() {
+        return suggestedSubject;
+    }
+
+    public void setSuggestedSubject(Subject suggestedSubject) {
+        this.suggestedSubject = suggestedSubject;
+    }
+
+    public Integer getSuggestionScore() {
+        return suggestionScore;
+    }
+
+    public void setSuggestionScore(Integer suggestionScore) {
+        this.suggestionScore = suggestionScore;
+    }
+
+    public String getSuggestionStatus() {
+        return suggestionStatus;
+    }
+
+    public void setSuggestionStatus(String suggestionStatus) {
+        this.suggestionStatus = suggestionStatus;
     }
 
     public Long getSourceRecordId() {

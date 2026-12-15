@@ -1,4 +1,3 @@
-
 package com.studypartner.dto.request;
 
 import java.time.OffsetDateTime;
@@ -37,6 +36,11 @@ public class ActivityLogRequest {
 
     @Size(max = 20)
     private String category = "Neutral";
+
+    @Positive
+    private Long suggestedSubjectId;
+
+    private Integer suggestionScore;
 
     public ActivityLogRequest() {
     }
@@ -104,6 +108,20 @@ public class ActivityLogRequest {
     public void setCategory(String category) {
         this.category = category;
     }
+
+    public Long getSuggestedSubjectId() {
+        return suggestedSubjectId;
+    }
+
+    public void setSuggestedSubjectId(Long suggestedSubjectId) {
+        this.suggestedSubjectId = suggestedSubjectId;
+    }
+
+    public Integer getSuggestionScore() {
+        return suggestionScore;
+    }
+
+    public void setSuggestionScore(Integer suggestionScore) {
+        this.suggestionScore = suggestionScore;
+    }
 }
-
-

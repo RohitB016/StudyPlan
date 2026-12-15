@@ -7,12 +7,18 @@ from datetime import datetime, timedelta
 from monitor.database import initialize_database, save_activity
 from monitor.window_tracker import get_active_window
 from monitor.settings import is_excluded_app, classify_application
-from monitor.api_client import sync_pending_activities
+from monitor.api_client import (
+    sync_pending_activities,
+    get_subjects_with_cache,
+    ApiClientError,
+)
+from monitor.subject_matcher import suggest_subject
 
 
 POLL_INTERVAL = 2
 IDLE_THRESHOLD_SECONDS = 60
 SYNC_INTERVAL_SECONDS = 30
+SUBJECT_REFRESH_INTERVAL_SECONDS = 600
 
 
 class LastInputInfo(ctypes.Structure):
@@ -34,13 +40,33 @@ def get_idle_seconds():
         return 0
 
     current_tick = ctypes.windll.kernel32.GetTickCount()
-    idle_milliseconds = (current_tick - last_input.dwTime) & 0xFFFFFFFF
+    idle_milliseconds = (
+        current_tick - last_input.dwTime
+    ) & 0xFFFFFFFF
 
     return idle_milliseconds / 1000
 
 
 def current_timestamp():
     return datetime.now().astimezone()
+
+
+def apply_subject_suggestion(activity, subjects):
+    result = suggest_subject(
+        activity["window_title"],
+        subjects,
+    )
+
+    if result:
+        activity["suggested_subject_id"] = result["subject_id"]
+        activity["suggested_subject_name"] = result["subject_name"]
+        activity["suggestion_score"] = result["confidence_score"]
+    else:
+        activity["suggested_subject_id"] = None
+        activity["suggested_subject_name"] = None
+        activity["suggestion_score"] = None
+
+    return activity
 
 
 def save_activity_record(activity, ended_at):
@@ -63,12 +89,24 @@ def save_activity_record(activity, ended_at):
         ended_at=ended_at.isoformat(timespec="seconds"),
         duration_seconds=duration,
         category=category,
+        suggested_subject_id=activity.get("suggested_subject_id"),
+        suggested_subject_name=activity.get("suggested_subject_name"),
+        suggestion_score=activity.get("suggestion_score"),
     )
 
-    print(
-        f"\nSaved: {activity['app_name']} | "
-        f"{category} | {duration} seconds"
-    )
+    suggestion = activity.get("suggested_subject_name")
+
+    if suggestion:
+        print(
+            f"\nSaved: {activity['app_name']} | "
+            f"{category} | {duration} seconds | "
+            f"Suggested: {suggestion}"
+        )
+    else:
+        print(
+            f"\nSaved: {activity['app_name']} | "
+            f"{category} | {duration} seconds"
+        )
 
 
 def same_activity(first, second):
@@ -94,21 +132,37 @@ def synchronize_with_server():
         print("Activity will remain saved locally.")
 
 
+def load_subjects():
+    try:
+        subjects = get_subjects_with_cache()
+        print(f"Subject matching enabled: {len(subjects)} subjects")
+        return subjects
+
+    except ApiClientError as error:
+        print(f"Subject loading unavailable: {error}")
+        return []
+
+
 def run_tracker():
     initialize_database()
 
     active_activity = None
     paused = False
     idle_status = False
-    last_sync_attempt = 0
 
-    print("StudyPartner Activity Tracker")
+    last_sync_attempt = 0
+    last_subject_refresh = time.monotonic()
+
+    subjects = load_subjects()
+
+    print("\nStudyPartner Activity Tracker")
     print("------------------------------")
     print("Status: RUNNING")
     print(f"Idle threshold: {IDLE_THRESHOLD_SECONDS} seconds")
     print(f"Automatic sync interval: {SYNC_INTERVAL_SECONDS} seconds")
     print("Application classification enabled")
     print("Excluded applications enabled")
+    print("Automatic subject suggestions enabled")
     print("Controls: P = Pause | R = Resume | CTRL+C = Stop")
     print("Storage: Local SQLite database\n")
 
@@ -120,13 +174,13 @@ def run_tracker():
             if msvcrt.kbhit():
                 key = msvcrt.getch().decode(
                     "utf-8",
-                    errors="ignore"
+                    errors="ignore",
                 ).lower()
 
                 if key == "p" and not paused:
                     save_activity_record(
                         active_activity,
-                        current_timestamp()
+                        current_timestamp(),
                     )
                     active_activity = None
                     paused = True
@@ -147,6 +201,20 @@ def run_tracker():
                 synchronize_with_server()
                 last_sync_attempt = time.monotonic()
 
+            if (
+                current_monotonic_time - last_subject_refresh
+                >= SUBJECT_REFRESH_INTERVAL_SECONDS
+            ):
+                try:
+                    subjects = get_subjects_with_cache()
+                    print(
+                        f"\nSubject list refreshed: {len(subjects)} subjects"
+                    )
+                except ApiClientError as error:
+                    print(f"\nSubject refresh unavailable: {error}")
+
+                last_subject_refresh = time.monotonic()
+
             if paused:
                 time.sleep(POLL_INTERVAL)
                 continue
@@ -162,7 +230,7 @@ def run_tracker():
 
                     save_activity_record(
                         active_activity,
-                        idle_started_at
+                        idle_started_at,
                     )
 
                     active_activity = None
@@ -204,6 +272,8 @@ def run_tracker():
                 "started_at": now,
             }
 
+            apply_subject_suggestion(new_activity, subjects)
+
             if active_activity is None:
                 active_activity = new_activity
 
@@ -211,11 +281,18 @@ def run_tracker():
                     new_activity["app_name"]
                 )
 
+                suggestion = new_activity.get(
+                    "suggested_subject_name"
+                )
+
                 print(
                     f"\nTracking: {new_activity['app_name']} | "
                     f"{category} | "
                     f"{new_activity['window_title']}"
                 )
+
+                if suggestion:
+                    print(f"Suggested subject: {suggestion}")
 
             elif not same_activity(active_activity, new_activity):
                 save_activity_record(active_activity, now)
@@ -225,11 +302,18 @@ def run_tracker():
                     new_activity["app_name"]
                 )
 
+                suggestion = new_activity.get(
+                    "suggested_subject_name"
+                )
+
                 print(
                     f"\nTracking: {new_activity['app_name']} | "
                     f"{category} | "
                     f"{new_activity['window_title']}"
                 )
+
+                if suggestion:
+                    print(f"Suggested subject: {suggestion}")
 
             time.sleep(POLL_INTERVAL)
 
@@ -239,7 +323,7 @@ def run_tracker():
         if active_activity is not None:
             save_activity_record(
                 active_activity,
-                current_timestamp()
+                current_timestamp(),
             )
 
         synchronize_with_server()

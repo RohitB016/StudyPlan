@@ -1,4 +1,3 @@
-
 package com.studypartner.controller;
 
 import java.util.List;
@@ -103,6 +102,32 @@ public class ActivityLogController {
                 authentication.getName(),
                 activityId,
                 request.getSubjectId()
+        );
+
+        return new ActivityLogResponse(activity);
+    }
+
+    @PostMapping("/{activityId}/suggestion/accept")
+    public ActivityLogResponse acceptSuggestion(
+            Authentication authentication,
+            @PathVariable Long activityId) {
+
+        ActivityLog activity = activityLogService.acceptSuggestion(
+                authentication.getName(),
+                activityId
+        );
+
+        return new ActivityLogResponse(activity);
+    }
+
+    @PostMapping("/{activityId}/suggestion/reject")
+    public ActivityLogResponse rejectSuggestion(
+            Authentication authentication,
+            @PathVariable Long activityId) {
+
+        ActivityLog activity = activityLogService.rejectSuggestion(
+                authentication.getName(),
+                activityId
         );
 
         return new ActivityLogResponse(activity);

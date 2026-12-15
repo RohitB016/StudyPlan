@@ -129,18 +129,15 @@ public class ActivityAnalyticsServiceImpl implements ActivityAnalyticsService {
                         subjectTotal.studySeconds += activitySeconds;
                     }
                 }
-
                 case DISTRACTION -> {
                     totalDistractionSeconds += activitySeconds;
                     appTotal.distractionSeconds += activitySeconds;
                 }
-
                 default -> {
                     totalNeutralSeconds += activitySeconds;
                     appTotal.neutralSeconds += activitySeconds;
                 }
             }
-
             addDailyTotals(
                     dailyTotals,
                     clippedStart,
@@ -148,15 +145,12 @@ public class ActivityAnalyticsServiceImpl implements ActivityAnalyticsService {
                     category
             );
         }
-
         long totalTrackedSeconds =
                 totalStudySeconds
                 + totalDistractionSeconds
                 + totalNeutralSeconds;
-
         List<ActivityAnalyticsResponse.DailyStats> dailyStats =
                 buildDailyStats(startDate, endDate, dailyTotals);
-
         List<ActivityAnalyticsResponse.SubjectStats> subjectStats =
                 buildSubjectStats(subjectTotals);
 
@@ -174,25 +168,21 @@ public class ActivityAnalyticsServiceImpl implements ActivityAnalyticsService {
                 applicationStats
         );
     }
-
     private void validateDates(
             LocalDate startDate,
             LocalDate endDate) {
-
         if (startDate == null || endDate == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Start date and end date are required"
             );
         }
-
         if (endDate.isBefore(startDate)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "End date cannot be before start date"
             );
         }
-
         if (Duration.between(
                 startDate.atStartOfDay(),
                 endDate.plusDays(1).atStartOfDay()
@@ -203,17 +193,13 @@ public class ActivityAnalyticsServiceImpl implements ActivityAnalyticsService {
             );
         }
     }
-
     private String normalizeCategory(String category) {
-
         if (STUDY.equals(category)) {
             return STUDY;
         }
-
         if (DISTRACTION.equals(category)) {
             return DISTRACTION;
         }
-
         return NEUTRAL;
     }
 

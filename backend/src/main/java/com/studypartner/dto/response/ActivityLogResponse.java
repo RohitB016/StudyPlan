@@ -1,4 +1,3 @@
-
 package com.studypartner.dto.response;
 
 import java.time.OffsetDateTime;
@@ -17,6 +16,10 @@ public class ActivityLogResponse {
     private String category;
     private Long subjectId;
     private String subjectName;
+    private Long suggestedSubjectId;
+    private String suggestedSubjectName;
+    private Integer suggestionScore;
+    private String suggestionStatus;
 
     public ActivityLogResponse(ActivityLog activity) {
         this.id = activity.getId();
@@ -27,10 +30,19 @@ public class ActivityLogResponse {
         this.endedAt = activity.getEndedAt();
         this.durationSeconds = activity.getDurationSeconds();
         this.category = activity.getCategory();
+        this.suggestionScore = activity.getSuggestionScore();
+        this.suggestionStatus = activity.getSuggestionStatus();
 
         if (activity.getSubject() != null) {
             this.subjectId = activity.getSubject().getId();
             this.subjectName = activity.getSubject().getName();
+        }
+
+        if (activity.getSuggestedSubject() != null) {
+            this.suggestedSubjectId =
+                    activity.getSuggestedSubject().getId();
+            this.suggestedSubjectName =
+                    activity.getSuggestedSubject().getName();
         }
     }
 
@@ -72,5 +84,21 @@ public class ActivityLogResponse {
 
     public String getSubjectName() {
         return subjectName;
+    }
+
+    public Long getSuggestedSubjectId() {
+        return suggestedSubjectId;
+    }
+
+    public String getSuggestedSubjectName() {
+        return suggestedSubjectName;
+    }
+
+    public Integer getSuggestionScore() {
+        return suggestionScore;
+    }
+
+    public String getSuggestionStatus() {
+        return suggestionStatus;
     }
 }

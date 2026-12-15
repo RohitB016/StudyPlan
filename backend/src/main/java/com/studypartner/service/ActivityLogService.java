@@ -1,4 +1,3 @@
-
 package com.studypartner.service;
 
 import java.util.List;
@@ -25,5 +24,15 @@ public interface ActivityLogService {
             String email,
             Long activityId,
             Long subjectId
+    );
+
+    ActivityLog acceptSuggestion(
+            String email,
+            Long activityId
+    );
+
+    ActivityLog rejectSuggestion(
+            String email,
+            Long activityId
     );
 }

@@ -34,10 +34,19 @@ public class ActivityDeviceAuthenticationFilter
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
 
-        return !HttpMethod.POST.matches(request.getMethod())
-                || !"/api/activity-logs/device".equals(
+        boolean activityUpload =
+                HttpMethod.POST.matches(request.getMethod())
+                && "/api/activity-logs/device".equals(
                         request.getServletPath()
                 );
+
+        boolean subjectFetch =
+                HttpMethod.GET.matches(request.getMethod())
+                && "/api/activity-devices/subjects".equals(
+                        request.getServletPath()
+                );
+
+        return !activityUpload && !subjectFetch;
     }
 
     @Override
@@ -93,4 +102,3 @@ public class ActivityDeviceAuthenticationFilter
         }
     }
 }
-

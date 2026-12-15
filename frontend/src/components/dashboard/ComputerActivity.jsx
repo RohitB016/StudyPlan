@@ -153,7 +153,31 @@ export default function ComputerActivity() {
       setSavingId(null)
     }
   }
+    const handleSuggestionDecision = async (activityId, decision) => {
+    try {
+      setSavingId(activityId)
+      setAssignmentError('')
 
+      const updated = decision === 'accept'
+        ? await activityLogService.acceptSuggestion(activityId)
+        : await activityLogService.rejectSuggestion(activityId)
+
+      setActivities((previous) =>
+        previous.map((activity) =>
+          activity.id === activityId
+            ? { ...activity, ...updated }
+            : activity
+        )
+      )
+    } catch (err) {
+      setAssignmentError(
+        err.response?.data?.message ||
+        `Unable to ${decision} subject suggestion.`
+      )
+    } finally {
+      setSavingId(null)
+    }
+  }
   const now = new Date()
   const todayStart = getDayStart(now)
   const todayEnd = new Date(todayStart)
@@ -542,7 +566,48 @@ export default function ComputerActivity() {
                         <p className="mt-1 break-words text-xs text-slate-500">
                           {activity.windowTitle}
                         </p>
+                        {activity.suggestedSubjectId != null &&
+  activity.suggestionStatus === 'PENDING' && (
+    <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold text-blue-700">
+            Suggested subject
+          </p>
+          <p className="mt-1 text-sm font-medium text-slate-800">
+            {activity.suggestedSubjectName}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Match score: {activity.suggestionScore}
+          </p>
+        </div>
 
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={savingId === activity.id}
+            onClick={() =>
+              handleSuggestionDecision(activity.id, 'accept')
+            }
+            className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            Accept
+          </button>
+
+          <button
+            type="button"
+            disabled={savingId === activity.id}
+            onClick={() =>
+              handleSuggestionDecision(activity.id, 'reject')
+            }
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Reject
+          </button>
+        </div>
+      </div>
+    </div>
+  )}
                         <p className="mt-1 text-xs text-slate-400">
                           {new Date(activity.startedAt).toLocaleString('en-IN')}
                           {' · '}

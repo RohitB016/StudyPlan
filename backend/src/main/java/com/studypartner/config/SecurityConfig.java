@@ -91,6 +91,16 @@ public class SecurityConfig {
                         "/api/activity-devices/pair"
                 ).permitAll()
 
+                .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/activity-logs/device"
+                ).hasRole("DEVICE")
+
+                .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/activity-devices/subjects"
+                ).hasRole("DEVICE")
+
                 .anyRequest().authenticated()
             )
             .addFilterBefore(
