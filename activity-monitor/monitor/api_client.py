@@ -1,6 +1,7 @@
 
 import json
 import urllib.error
+import os
 import urllib.request
 
 from monitor.database import (
@@ -17,7 +18,10 @@ from monitor.device_config import (
 )
 
 
-API_BASE_URL = "http://127.0.0.1:8080"
+API_BASE_URL = os.getenv(
+    "STUDYPARTNER_API_BASE_URL",
+    "http://127.0.0.1:8080"
+).rstrip("/")
 
 PAIR_ENDPOINT = "/api/activity-devices/pair"
 UPLOAD_ENDPOINT = "/api/activity-logs/device"

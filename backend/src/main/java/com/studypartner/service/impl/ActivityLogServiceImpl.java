@@ -89,21 +89,17 @@ public class ActivityLogServiceImpl implements ActivityLogService {
                     activityLog.setSourceRecordId(sourceRecordId);
 
                     if (request.getSuggestedSubjectId() != null) {
-                        Subject suggestedSubject = subjectRepository
-                                .findByIdAndUser_Id(
-                                        request.getSuggestedSubjectId(),
-                                        device.getUser().getId()
-                                )
-                                .orElseThrow(() ->
-                                        new IllegalArgumentException(
-                                                "Suggested subject not found for this user"));
-
-                        activityLog.setSuggestedSubject(suggestedSubject);
-                        activityLog.setSuggestionScore(
-                                request.getSuggestionScore()
-                        );
-                        activityLog.setSuggestionStatus("PENDING");
-                    }
+    subjectRepository.findByIdAndUser_Id(
+            request.getSuggestedSubjectId(),
+            device.getUser().getId()
+    ).ifPresent(suggestedSubject -> {
+        activityLog.setSuggestedSubject(suggestedSubject);
+        activityLog.setSuggestionScore(
+                request.getSuggestionScore()
+        );
+        activityLog.setSuggestionStatus("PENDING");
+    });
+}
 
                     return activityLogRepository.save(activityLog);
                 });
